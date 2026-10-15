@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Package, Clock, CheckCircle2, Hash, XCircle, Plus, Tag, Truck, User, MapPin, Calendar } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Package, Clock, CheckCircle2, Hash, XCircle, Plus, Tag, Truck, User, MapPin, Calendar, Search, X } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { setViewMode } from "@/lib/view-mode";
 
@@ -52,6 +53,21 @@ function Index() {
 
   const activeOrders = orders.filter((o) => o.status !== "completed").sort(sortFn);
   const completedOrders = orders.filter((o) => o.status === "completed").sort(sortFn);
+
+  // Finalizados: busca + data + "mostrar mais" (antes cortava fixo nos 12 mais recentes)
+  const [search, setSearch] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
+  const [visibleCount, setVisibleCount] = useState(12);
+  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const term = norm(search.trim());
+  const filteredCompleted = completedOrders.filter((o) => {
+    if (dateFilter && o.loadingDate.slice(0, 10) !== dateFilter) return false;
+    if (!term) return true;
+    const produtos = o.items.map((i) => i.product?.name ?? "").join(" ") + " " + (o.product?.name ?? "");
+    return norm([o.order_number, o.loading_number, o.driver, o.vehiclePlate, o.city, produtos].filter(Boolean).join(" ")).includes(term);
+  });
+  const isFiltering = !!term || !!dateFilter;
+  const shownCompleted = isFiltering ? filteredCompleted : filteredCompleted.slice(0, visibleCount);
 
   return (
     <AppLayout pageTitle="Carregamentos">
@@ -109,15 +125,54 @@ function Index() {
         {/* Finalizados */}
         {completedOrders.length > 0 && (
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-success" />
-              Finalizados
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {completedOrders.slice(0, 12).map((order) => (
-                <OrderCard key={order.id} order={order} onOpen={setSelectedId} />
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-success" />
+                Finalizados
+              </h3>
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Pedido, carga, motorista, placa, cidade..."
+                    className="h-9 pl-8"
+                  />
+                </div>
+                <Input
+                  type="date"
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                  className="h-9 w-auto"
+                  title="Filtrar pela data do carregamento"
+                />
+                {isFiltering && (
+                  <Button variant="ghost" size="sm" onClick={() => { setSearch(""); setDateFilter(""); }}>
+                    <X className="h-4 w-4 mr-1" />Limpar
+                  </Button>
+                )}
+              </div>
             </div>
+            {shownCompleted.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">Nenhum carregamento finalizado encontrado.</p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {shownCompleted.map((order) => (
+                  <OrderCard key={order.id} order={order} onOpen={setSelectedId} />
+                ))}
+              </div>
+            )}
+            <p className="text-center text-xs text-muted-foreground">
+              {isFiltering
+                ? `${filteredCompleted.length} encontrado(s) de ${completedOrders.length}`
+                : `Mostrando ${shownCompleted.length} de ${completedOrders.length}`}
+            </p>
+            {!isFiltering && visibleCount < completedOrders.length && (
+              <div className="flex justify-center">
+                <Button variant="outline" onClick={() => setVisibleCount((n) => n + 24)}>Mostrar mais</Button>
+              </div>
+            )}
           </section>
         )}
       </div>
