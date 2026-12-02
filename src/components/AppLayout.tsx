@@ -1,6 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Truck, Shield, BarChart3, ClipboardList } from "lucide-react";
+import { Truck, Shield, BarChart3, ClipboardList, Contact } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useExpedicao } from "@/hooks/useExpedicao";
 import { AppShell, type NavItem } from "@/components/AppShell";
@@ -18,6 +18,7 @@ export function AppLayout({ children, pageTitle }: { children: ReactNode; pageTi
     { to: "/", label: "Carregamentos", icon: Truck, primary: true },
     { to: "/gerencial", label: "Gerencial", icon: BarChart3, primary: true },
     ...(isExpedicao ? [{ to: "/cargas", label: "Registro de Carregamento", icon: ClipboardList, primary: true }] : []),
+    { to: "/motoristas", label: "Motoristas e Caminhões", icon: Contact },
     ...(isAdmin ? [{ to: "/admin", label: "Administração", icon: Shield, primary: true }] : []),
   ];
 

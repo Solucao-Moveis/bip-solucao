@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { createOrder, getProducts, type Product } from "@/lib/loading-store";
+import { MotoristaPicker, PlacaPicker } from "@/components/cadastros/Pickers";
 import { Truck, Package, User, Calendar, FileText, Hash, Plus, Trash2, MapPin, Tag } from "lucide-react";
 
 interface OrderItemInput {
@@ -134,7 +135,7 @@ export function OrderForm({ bare = false }: { bare?: boolean }) {
                 <User className="h-3.5 w-3.5 text-muted-foreground" />
                 Motorista
               </Label>
-              <Input id="driver" placeholder="Nome do motorista" required value={form.driver} onChange={(e) => update("driver", e.target.value)} />
+              <MotoristaPicker id="driver" required value={form.driver} onChange={(v) => update("driver", v)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="city" className="flex items-center gap-2">
@@ -148,7 +149,7 @@ export function OrderForm({ bare = false }: { bare?: boolean }) {
                 <Truck className="h-3.5 w-3.5 text-muted-foreground" />
                 Placa do Veículo
               </Label>
-              <Input id="vehiclePlate" placeholder="Ex: ABC-1234" required value={form.vehiclePlate} onChange={(e) => update("vehiclePlate", e.target.value)} />
+              <PlacaPicker id="vehiclePlate" required value={form.vehiclePlate} onChange={(v) => update("vehiclePlate", v)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="loadingDate" className="flex items-center gap-2">

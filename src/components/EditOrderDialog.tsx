@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { getProducts, updateOrder, type LoadingOrder, type Product } from "@/lib/loading-store";
 import { Plus, Trash2, MapPin } from "lucide-react";
+import { MotoristaPicker, PlacaPicker } from "@/components/cadastros/Pickers";
 
 interface ItemInput {
   productId: string;
@@ -129,7 +130,7 @@ export function EditOrderDialog({
             </div>
             <div className="space-y-1">
               <Label>Motorista</Label>
-              <Input value={form.driver} onChange={(e) => update("driver", e.target.value)} />
+              <MotoristaPicker value={form.driver} onChange={(v) => update("driver", v)} />
             </div>
             <div className="space-y-1">
               <Label>Cidade</Label>
@@ -137,7 +138,7 @@ export function EditOrderDialog({
             </div>
             <div className="space-y-1">
               <Label>Placa</Label>
-              <Input value={form.vehiclePlate} onChange={(e) => update("vehiclePlate", e.target.value)} />
+              <PlacaPicker value={form.vehiclePlate} onChange={(v) => update("vehiclePlate", v)} />
             </div>
             <div className="space-y-1">
               <Label>Data</Label>

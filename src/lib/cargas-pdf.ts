@@ -3,6 +3,7 @@
 import { jsPDF } from "jspdf";
 import logo from "@/assets/logo-solucao-moveis.png";
 import type { Loading } from "@/lib/cargas-store";
+import { getCaminhaoByPlaca, tamanhoCaminhao } from "@/lib/cadastros";
 
 function fmtDate(d?: string | null): string {
   if (!d) return "";
@@ -96,7 +97,8 @@ export async function generateLoadingPdf(l: Loading): Promise<Blob> {
     doc.text(value || "", x + 2 + lw + 1.5, y + 4.7, { maxWidth: cW - lw - 5 });
   };
   labeled(X0, "MOTORISTA:", l.driver_name ?? "");
-  labeled(X0 + cW, "PLACA:", l.vehicle_plate ?? "");
+  const tam = tamanhoCaminhao(await getCaminhaoByPlaca(l.vehicle_plate));
+  labeled(X0 + cW, "PLACA:", [l.vehicle_plate ?? "", tam ? `(caminhão ${tam})` : ""].filter(Boolean).join("  "));
   y += drvH;
 
   // ---------------- Colunas ----------------

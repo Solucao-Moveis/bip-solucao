@@ -3,19 +3,22 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { getOrder, formatDateBR, formatDateTimeBR, type LoadingOrder } from "@/lib/loading-store";
 import { getOrderPhotos, type LoadingPhoto } from "@/lib/photos";
-import { Printer, ArrowLeft, Truck, Package, User, Calendar, Hash, FileText, CheckCircle2, MapPin, Camera } from "lucide-react";
+import { Printer, ArrowLeft, Truck, Package, User, Calendar, Hash, FileText, CheckCircle2, MapPin, Camera, Ruler } from "lucide-react";
+import { getCaminhaoByPlaca, tamanhoCaminhao } from "@/lib/cadastros";
 import logoSolucao from "@/assets/logo-solucao-moveis.png";
 
 export function LoadingReport({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<LoadingOrder | undefined>();
   const [photos, setPhotos] = useState<LoadingPhoto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tamanho, setTamanho] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
-    Promise.all([getOrder(orderId), getOrderPhotos(orderId)]).then(([o, ps]) => {
+    Promise.all([getOrder(orderId), getOrderPhotos(orderId)]).then(async ([o, ps]) => {
       setOrder(o);
       setPhotos(ps);
+      setTamanho(tamanhoCaminhao(await getCaminhaoByPlaca(o?.vehiclePlate)));
       setLoading(false);
     });
   }, [orderId]);
@@ -88,6 +91,7 @@ export function LoadingReport({ orderId }: { orderId: string }) {
             <InfoField icon={<User className="h-4 w-4" />} label="Motorista" value={order.driver} />
             <InfoField icon={<MapPin className="h-4 w-4" />} label="Cidade" value={order.city || "—"} />
             <InfoField icon={<Truck className="h-4 w-4" />} label="Placa do Veículo" value={order.vehiclePlate} />
+            <InfoField icon={<Ruler className="h-4 w-4" />} label="Tamanho do Caminhão" value={tamanho || "—"} />
             <InfoField icon={<Calendar className="h-4 w-4" />} label="Data do Carregamento" value={formatDateBR(order.loadingDate)} />
             <InfoField icon={<Package className="h-4 w-4" />} label="Pacotes Bipados" value={`${order.scannedCodes.length} de ${order.quantity}`} />
           </div>

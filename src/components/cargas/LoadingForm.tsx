@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Plus, Trash2, Save, ClipboardPaste, MapPin } from "lucide-react";
 import { PasteImportDialog } from "@/components/cargas/PasteImportDialog";
+import { MotoristaPicker, PlacaPicker } from "@/components/cadastros/Pickers";
 import { createLoading, updateLoading, type Loading, type LoadingInput, type DestinationInput } from "@/lib/cargas-store";
 
 interface EditItem { code: string; description: string; qty_planned: string; order_number: string; invoice: string; }
@@ -121,8 +122,8 @@ export function LoadingForm({ initial, onSaved }: { initial?: Loading; onSaved?:
         <CardHeader><CardTitle className="text-base">Dados da carga</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Número da carga"><Input value={header.load_number} onChange={(e) => setH("load_number", e.target.value)} placeholder="ex.: 260426" /></Field>
-          <Field label="Motorista"><Input value={header.driver_name} onChange={(e) => setH("driver_name", e.target.value)} /></Field>
-          <Field label="Placa"><Input value={header.vehicle_plate} onChange={(e) => setH("vehicle_plate", e.target.value)} /></Field>
+          <Field label="Motorista"><MotoristaPicker value={header.driver_name} onChange={(v) => setH("driver_name", v)} /></Field>
+          <Field label="Placa"><PlacaPicker value={header.vehicle_plate} onChange={(v) => setH("vehicle_plate", v)} /></Field>
           <Field label="Data início"><Input type="date" value={header.start_date} onChange={(e) => setH("start_date", e.target.value)} /></Field>
           <Field label="Data término"><Input type="date" value={header.end_date} onChange={(e) => setH("end_date", e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-2">
