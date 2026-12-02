@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ProgramacaoRouteImport } from './routes/programacao'
 import { Route as MotoristasRouteImport } from './routes/motoristas'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as GerencialImprimirRouteImport } from './routes/gerencial-imprimir'
@@ -22,6 +23,11 @@ import { Route as ReportOrderIdRouteImport } from './routes/report.$orderId'
 import { Route as LoadingOrderIdRouteImport } from './routes/loading.$orderId'
 import { Route as CargasLoadingIdRouteImport } from './routes/cargas.$loadingId'
 
+const ProgramacaoRoute = ProgramacaoRouteImport.update({
+  id: '/programacao',
+  path: '/programacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MotoristasRoute = MotoristasRouteImport.update({
   id: '/motoristas',
   path: '/motoristas',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/gerencial-imprimir': typeof GerencialImprimirRoute
   '/login': typeof LoginRoute
   '/motoristas': typeof MotoristasRoute
+  '/programacao': typeof ProgramacaoRoute
   '/cargas/$loadingId': typeof CargasLoadingIdRoute
   '/loading/$orderId': typeof LoadingOrderIdRoute
   '/report/$orderId': typeof ReportOrderIdRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/gerencial-imprimir': typeof GerencialImprimirRoute
   '/login': typeof LoginRoute
   '/motoristas': typeof MotoristasRoute
+  '/programacao': typeof ProgramacaoRoute
   '/cargas/$loadingId': typeof CargasLoadingIdRoute
   '/loading/$orderId': typeof LoadingOrderIdRoute
   '/report/$orderId': typeof ReportOrderIdRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/gerencial-imprimir': typeof GerencialImprimirRoute
   '/login': typeof LoginRoute
   '/motoristas': typeof MotoristasRoute
+  '/programacao': typeof ProgramacaoRoute
   '/cargas/$loadingId': typeof CargasLoadingIdRoute
   '/loading/$orderId': typeof LoadingOrderIdRoute
   '/report/$orderId': typeof ReportOrderIdRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/gerencial-imprimir'
     | '/login'
     | '/motoristas'
+    | '/programacao'
     | '/cargas/$loadingId'
     | '/loading/$orderId'
     | '/report/$orderId'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/gerencial-imprimir'
     | '/login'
     | '/motoristas'
+    | '/programacao'
     | '/cargas/$loadingId'
     | '/loading/$orderId'
     | '/report/$orderId'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/gerencial-imprimir'
     | '/login'
     | '/motoristas'
+    | '/programacao'
     | '/cargas/$loadingId'
     | '/loading/$orderId'
     | '/report/$orderId'
@@ -178,12 +190,20 @@ export interface RootRouteChildren {
   GerencialImprimirRoute: typeof GerencialImprimirRoute
   LoginRoute: typeof LoginRoute
   MotoristasRoute: typeof MotoristasRoute
+  ProgramacaoRoute: typeof ProgramacaoRoute
   LoadingOrderIdRoute: typeof LoadingOrderIdRoute
   ReportOrderIdRoute: typeof ReportOrderIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/programacao': {
+      id: '/programacao'
+      path: '/programacao'
+      fullPath: '/programacao'
+      preLoaderRoute: typeof ProgramacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/motoristas': {
       id: '/motoristas'
       path: '/motoristas'
@@ -293,6 +313,7 @@ const rootRouteChildren: RootRouteChildren = {
   GerencialImprimirRoute: GerencialImprimirRoute,
   LoginRoute: LoginRoute,
   MotoristasRoute: MotoristasRoute,
+  ProgramacaoRoute: ProgramacaoRoute,
   LoadingOrderIdRoute: LoadingOrderIdRoute,
   ReportOrderIdRoute: ReportOrderIdRoute,
 }
