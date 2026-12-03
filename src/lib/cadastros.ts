@@ -104,6 +104,13 @@ export async function setMotoristaAtivo(id: string, ativo: boolean, nome: string
   await log(`${ativo ? "Restaurou" : "Arquivou"} motorista ${nome}`, "motorista", id);
 }
 
+/** Exclui de vez. Carregamentos antigos guardam o nome como texto, então não são afetados. */
+export async function deleteMotorista(id: string, nome: string) {
+  const { error } = await db().from("motoristas").delete().eq("id", id);
+  if (error) throw error;
+  await log(`Excluiu motorista ${nome}`, "motorista", id);
+}
+
 // ---------------- Caminhões ----------------
 export async function listCaminhoes(incluirArquivados = false): Promise<Caminhao[]> {
   let q = db().from("caminhoes").select("*").order("placa");
@@ -143,6 +150,13 @@ export async function setCaminhaoAtivo(id: string, ativo: boolean, placa: string
   const { error } = await db().from("caminhoes").update({ ativo }).eq("id", id);
   if (error) throw error;
   await log(`${ativo ? "Restaurou" : "Arquivou"} caminhão ${placa}`, "caminhao", id);
+}
+
+/** Exclui de vez. Carregamentos antigos guardam a placa como texto (o PDF só perde o tamanho). */
+export async function deleteCaminhao(id: string, placa: string) {
+  const { error } = await db().from("caminhoes").delete().eq("id", id);
+  if (error) throw error;
+  await log(`Excluiu caminhão ${placa}`, "caminhao", id);
 }
 
 /** Busca o caminhão pela placa (inclusive arquivado, pra PDF de carga antiga). */

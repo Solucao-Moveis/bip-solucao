@@ -79,7 +79,7 @@ export async function saveEmbalagem(e: {
   comprimento_m: number | null;
   und_por_pacote: number;
   codigo?: string;
-}): Promise<void> {
+}): Promise<string> {
   const row = {
     product_id: e.product_id,
     tipo_pacote: e.tipo_pacote.trim().toUpperCase() || "CONJUNTO",
@@ -96,10 +96,17 @@ export async function saveEmbalagem(e: {
   }
   const med = temMedida(row) ? `${row.altura_m} × ${row.largura_m} × ${row.comprimento_m} m` : "sem medida";
   await log(`${e.id ? "Editou" : "Cadastrou"} embalagem ${e.codigo ?? ""} ${row.tipo_pacote} (${med}, ${row.und_por_pacote} und)`, data.id);
+  return data.id as string;
 }
 
 export async function setEmbalagemAtiva(id: string, ativo: boolean, desc: string) {
   const { error } = await db().from("embalagens").update({ ativo }).eq("id", id);
   if (error) throw error;
   await log(`${ativo ? "Restaurou" : "Arquivou"} embalagem ${desc}`, id);
+}
+
+export async function deleteEmbalagem(id: string, desc: string) {
+  const { error } = await db().from("embalagens").delete().eq("id", id);
+  if (error) throw error;
+  await log(`Excluiu embalagem ${desc}`, id);
 }

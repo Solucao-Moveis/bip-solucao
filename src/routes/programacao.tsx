@@ -14,6 +14,7 @@ import { listCaminhoes, tamanhoCaminhao, type Caminhao } from "@/lib/cadastros";
 import {
   ALTURA_PADRAO_CAMINHAO,
   capacidadeCaminhao,
+  deleteEmbalagem,
   fmtNum,
   listEmbalagens,
   m3Pacote,
@@ -56,7 +57,7 @@ function ProgramacaoPage() {
 
   const [busca, setBusca] = useState("");
   const [buscaAberta, setBuscaAberta] = useState(false);
-  const [dlgEmb, setDlgEmb] = useState<{ open: boolean; item: Embalagem | null }>({ open: false, item: null });
+  const [dlgEmb, setDlgEmb] = useState<{ open: boolean; item: Embalagem | null; codigo?: string; daSimulacao?: boolean }>({ open: false, item: null });
   const [dlgFechar, setDlgFechar] = useState(false);
 
   // aba Medidas
@@ -190,7 +191,18 @@ function ProgramacaoPage() {
                     {buscaAberta && (
                       <div className="absolute z-50 mt-1 w-full max-h-72 overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
                         {sugestoes.length === 0 ? (
-                          <p className="px-3 py-2 text-sm text-muted-foreground">{loading ? "Carregando..." : "Nada encontrado. Cadastre na aba Medidas das embalagens."}</p>
+                          loading ? (
+                          <p className="px-3 py-2 text-sm text-muted-foreground">Carregando...</p>
+                        ) : (
+                          <button
+                            type="button"
+                            className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-sm font-medium text-primary hover:bg-accent"
+                            onMouseDown={(ev) => ev.preventDefault()}
+                            onClick={() => { setBuscaAberta(false); setDlgEmb({ open: true, item: null, codigo: busca, daSimulacao: true }); }}
+                          >
+                            <Plus className="h-4 w-4" />Não achou? Cadastrar {busca.trim() ? `"${busca.trim().toUpperCase()}"` : "produto e medida"}
+                          </button>
+                        )
                         ) : sugestoes.map((e) => (
                           <button
                             key={e.id}
@@ -346,6 +358,19 @@ function ProgramacaoPage() {
                         >
                           {e.ativo ? <><Archive className="h-3.5 w-3.5 mr-1" />Arquivar</> : <><ArchiveRestore className="h-3.5 w-3.5 mr-1" />Restaurar</>}
                         </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="ml-auto text-destructive hover:text-destructive"
+                          onClick={async () => {
+                            const desc = `${e.product.code} ${e.tipo_pacote}`;
+                            if (!confirm(`Excluir a medida ${desc} de vez?`)) return;
+                            try { await deleteEmbalagem(e.id, desc); } catch (err: any) { alert(err?.message ?? "Não foi possível excluir."); }
+                            load();
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 mr-1" />Excluir
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -356,7 +381,19 @@ function ProgramacaoPage() {
         </Tabs>
       </div>
 
-      <EmbalagemDialog open={dlgEmb.open} onOpenChange={(o) => setDlgEmb((d) => ({ ...d, open: o }))} initial={dlgEmb.item} onSaved={() => load()} />
+      <EmbalagemDialog
+        open={dlgEmb.open}
+        onOpenChange={(o) => setDlgEmb((d) => ({ ...d, open: o }))}
+        initial={dlgEmb.item}
+        codigoSugerido={dlgEmb.codigo}
+        onSaved={(id) => {
+          if (dlgEmb.daSimulacao) {
+            setLinhas((ls) => (ls.some((l) => l.embalagemId === id) ? ls : [...ls, { embalagemId: id, pacotes: "" }]));
+            setBusca("");
+          }
+          load();
+        }}
+      />
       {caminhao && (
         <FecharCarregamentoDialog
           open={dlgFechar}

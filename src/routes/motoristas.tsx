@@ -5,10 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Archive, ArchiveRestore, Pencil, Phone, Plus, Ruler, Search, Truck, User, Building2 } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Phone, Plus, Ruler, Search, Trash2, Truck, User, Building2 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { CaminhaoDialog, MotoristaDialog } from "@/components/cadastros/CadastroDialogs";
 import {
+  deleteCaminhao,
+  deleteMotorista,
   listCaminhoes,
   listMotoristas,
   normNome,
@@ -71,6 +73,17 @@ function MotoristasPage() {
     load();
   };
 
+  const excluirMot = async (m: Motorista) => {
+    if (!confirm(`Excluir o motorista ${m.nome} de vez? Os carregamentos antigos continuam com o nome.`)) return;
+    try { await deleteMotorista(m.id, m.nome); } catch (e: any) { alert(e?.message ?? "Não foi possível excluir."); }
+    load();
+  };
+  const excluirCam = async (c: Caminhao) => {
+    if (!confirm(`Excluir o caminhão ${c.placa} de vez? Os carregamentos antigos continuam com a placa.`)) return;
+    try { await deleteCaminhao(c.id, c.placa); } catch (e: any) { alert(e?.message ?? "Não foi possível excluir."); }
+    load();
+  };
+
   return (
     <AppLayout pageTitle="Motoristas e Caminhões">
       <div className="space-y-5">
@@ -122,6 +135,9 @@ function MotoristasPage() {
                         <Button variant="ghost" size="sm" onClick={() => arquivarMot(m)}>
                           {m.ativo ? <><Archive className="h-3.5 w-3.5 mr-1" />Arquivar</> : <><ArchiveRestore className="h-3.5 w-3.5 mr-1" />Restaurar</>}
                         </Button>
+                        <Button variant="ghost" size="sm" className="ml-auto text-destructive hover:text-destructive" onClick={() => excluirMot(m)}>
+                          <Trash2 className="h-3.5 w-3.5 mr-1" />Excluir
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -155,6 +171,9 @@ function MotoristasPage() {
                         <Button variant="outline" size="sm" onClick={() => setDlgCam({ open: true, item: c })}><Pencil className="h-3.5 w-3.5 mr-1" />Editar</Button>
                         <Button variant="ghost" size="sm" onClick={() => arquivarCam(c)}>
                           {c.ativo ? <><Archive className="h-3.5 w-3.5 mr-1" />Arquivar</> : <><ArchiveRestore className="h-3.5 w-3.5 mr-1" />Restaurar</>}
+                        </Button>
+                        <Button variant="ghost" size="sm" className="ml-auto text-destructive hover:text-destructive" onClick={() => excluirCam(c)}>
+                          <Trash2 className="h-3.5 w-3.5 mr-1" />Excluir
                         </Button>
                       </div>
                     </CardContent>
