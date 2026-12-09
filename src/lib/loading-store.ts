@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { logAction } from "./audit";
+import { fetchByIds } from "./fetch-by-ids";
 
 export interface Product {
   id: string;
@@ -147,30 +148,38 @@ export async function getOrders(): Promise<LoadingOrder[]> {
   const list = orders ?? [];
   if (list.length === 0) return [];
 
-  // Busca TODOS os códigos e itens de uma vez (2 queries) em vez de 2 por pedido (N+1).
+  // Busca TODOS os códigos e itens de uma vez (em lotes) em vez de 2 queries por pedido (N+1).
   const ids = list.map((o) => o.id);
-  const [codesRes, itemsRes] = await Promise.all([
-    supabase
-      .from("scanned_codes")
-      .select("id, barcode, product_id, scanned_at, package_label, item_id, order_id")
-      .in("order_id", ids)
-      .order("scanned_at"),
-    supabase
-      .from("loading_order_items")
-      .select("*, products(*)")
-      .in("order_id", ids)
-      .order("created_at"),
+  const [codes, items] = await Promise.all([
+    fetchByIds<any>(ids, (batch, from, to) =>
+      supabase
+        .from("scanned_codes")
+        .select("id, barcode, product_id, scanned_at, package_label, item_id, order_id", { count: "exact" })
+        .in("order_id", batch)
+        .order("scanned_at")
+        .order("id")
+        .range(from, to)
+    ),
+    fetchByIds<any>(ids, (batch, from, to) =>
+      supabase
+        .from("loading_order_items")
+        .select("*, products(*)", { count: "exact" })
+        .in("order_id", batch)
+        .order("created_at")
+        .order("id")
+        .range(from, to)
+    ),
   ]);
 
   const codesByOrder = new Map<string, ScannedCode[]>();
-  for (const c of (codesRes.data ?? []) as any[]) {
+  for (const c of codes) {
     const arr = codesByOrder.get(c.order_id);
     if (arr) arr.push(c as ScannedCode);
     else codesByOrder.set(c.order_id, [c as ScannedCode]);
   }
 
   const itemsByOrder = new Map<string, OrderItem[]>();
-  for (const item of (itemsRes.data ?? []) as any[]) {
+  for (const item of items) {
     const mapped: OrderItem = {
       id: item.id,
       product_id: item.product_id,

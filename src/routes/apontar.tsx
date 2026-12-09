@@ -29,7 +29,14 @@ function ApontarPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
 
-  const load = () => getOrders().then((o) => { setOrders(o); setLoading(false); });
+  const load = () =>
+    getOrders()
+      .then(setOrders)
+      .catch((e) => {
+        console.error(e);
+        alert("Não foi possível carregar os carregamentos. Verifique a internet e atualize a página.");
+      })
+      .finally(() => setLoading(false));
 
   const handleDelete = async (e: React.MouseEvent, order: LoadingOrder) => {
     e.preventDefault();

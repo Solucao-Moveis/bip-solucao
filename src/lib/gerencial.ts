@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchByIds } from "./fetch-by-ids";
 
 // Formatação compartilhada (tela e impressão)
 export function fmtDateTime(iso: string | null): string {
@@ -104,19 +105,38 @@ export async function getSeparationReport(from: string, to: string): Promise<Sep
   if (orders.length === 0) return EMPTY(from, to);
 
   const ids = orders.map((o) => o.id);
-  const [scansRes, itemsRes, auditRes] = await Promise.all([
-    supabase.from("scanned_codes").select("order_id, scanned_at").in("order_id", ids),
-    supabase
-      .from("loading_order_items")
-      .select("order_id, quantity, units_per_package, package_label, city, product_id, products(name, code)")
-      .in("order_id", ids)
-      .order("created_at"),
-    supabase.from("audit_log").select("user_email, created_at").eq("action", "scan_add").in("entity_id", ids),
+  const [scans, items, audits] = await Promise.all([
+    fetchByIds<any>(ids, (batch, from, to) =>
+      supabase
+        .from("scanned_codes")
+        .select("order_id, scanned_at", { count: "exact" })
+        .in("order_id", batch)
+        .order("id")
+        .range(from, to)
+    ),
+    fetchByIds<any>(ids, (batch, from, to) =>
+      supabase
+        .from("loading_order_items")
+        .select("order_id, quantity, units_per_package, package_label, city, product_id, products(name, code)", { count: "exact" })
+        .in("order_id", batch)
+        .order("created_at")
+        .order("id")
+        .range(from, to)
+    ),
+    fetchByIds<any>(ids, (batch, from, to) =>
+      supabase
+        .from("audit_log")
+        .select("user_email, created_at", { count: "exact" })
+        .eq("action", "scan_add")
+        .in("entity_id", batch)
+        .order("id")
+        .range(from, to)
+    ),
   ]);
 
   // Bipes por carregamento (para início/fim/contagem)
   const scansByOrder = new Map<string, string[]>();
-  for (const s of (scansRes.data ?? []) as any[]) {
+  for (const s of scans) {
     const arr = scansByOrder.get(s.order_id);
     if (arr) arr.push(s.scanned_at);
     else scansByOrder.set(s.order_id, [s.scanned_at]);
@@ -127,7 +147,7 @@ export async function getSeparationReport(from: string, to: string): Promise<Sep
   const itemIndex = new Map<string, GerencialItem>();
   const prodByOrder = new Map<string, Set<string>>();
   const prodAgg = new Map<string, { name: string; code: string; pacotes: number; unidades: number; orders: Set<string> }>();
-  for (const it of (itemsRes.data ?? []) as any[]) {
+  for (const it of items) {
     const name = it.products?.name ?? "Produto";
     const code = it.products?.code ?? "—";
     const qty = it.quantity ?? 0;
@@ -206,7 +226,7 @@ export async function getSeparationReport(from: string, to: string): Promise<Sep
 
   // Quebra por operador (a partir do audit_log)
   const opMap = new Map<string, { scans: number; start: string; end: string }>();
-  for (const a of (auditRes.data ?? []) as any[]) {
+  for (const a of audits) {
     const email = a.user_email ?? "—";
     const t = a.created_at as string;
     const cur = opMap.get(email);

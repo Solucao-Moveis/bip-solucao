@@ -44,7 +44,14 @@ function Index() {
     }
   };
 
-  const loadOrders = () => getOrders().then((o) => { setOrders(o); setLoading(false); });
+  const loadOrders = () =>
+    getOrders()
+      .then(setOrders)
+      .catch((e) => {
+        console.error(e);
+        alert("Não foi possível carregar os carregamentos. Verifique a internet e atualize a página.");
+      })
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     setViewMode("desktop");
