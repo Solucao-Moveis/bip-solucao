@@ -28,14 +28,19 @@ export const Route = createFileRoute("/programacao")({
   component: ProgramacaoPage,
 });
 
-interface Linha { embalagemId: string; pacotes: string; }
+// uid: o mesmo produto pode entrar mais de uma vez na simulação
+interface Linha { uid: string; embalagemId: string; pacotes: string; }
+const novaLinha = (embalagemId: string): Linha => ({ uid: crypto.randomUUID(), embalagemId, pacotes: "" });
 interface Rascunho { caminhaoId: string; linhas: Linha[]; }
 
 const RASCUNHO_KEY = "bip.programacao.rascunho";
 function lerRascunho(): Rascunho {
   try {
     const r = JSON.parse(localStorage.getItem(RASCUNHO_KEY) ?? "null");
-    if (r && Array.isArray(r.linhas)) return { caminhaoId: r.caminhaoId ?? "", linhas: r.linhas };
+    if (r && Array.isArray(r.linhas)) {
+      // rascunho antigo não tinha uid
+      return { caminhaoId: r.caminhaoId ?? "", linhas: r.linhas.map((l: Linha) => ({ ...l, uid: l.uid ?? crypto.randomUUID() })) };
+    }
   } catch { /* sem rascunho */ }
   return { caminhaoId: "", linhas: [] };
 }
@@ -105,7 +110,7 @@ function ProgramacaoPage() {
 
   const setLinhas = (fn: (l: Linha[]) => Linha[]) => setRasc((r) => ({ ...r, linhas: fn(r.linhas) }));
   const adicionar = (e: Embalagem) => {
-    setLinhas((ls) => (ls.some((l) => l.embalagemId === e.id) ? ls : [...ls, { embalagemId: e.id, pacotes: "" }]));
+    setLinhas((ls) => [...ls, novaLinha(e.id)]);
     setBusca("");
     setBuscaAberta(false);
   };
@@ -117,9 +122,18 @@ function ProgramacaoPage() {
   );
 
   const resumo = `${fmtNum(totalM3)} m³${capacidade > 0 ? ` de ${fmtNum(capacidade, 1)} m³ (${fmtNum(ocup, 0)}%)` : ""}`;
-  const itensFechar = linhas
-    .filter((l) => l.pct > 0)
-    .map((l) => ({ productId: l.e.product_id, quantity: l.pct, unitsPerPackage: l.e.und_por_pacote, packageLabel: l.e.tipo_pacote }));
+  // Ao fechar, linhas repetidas do mesmo produto viram um item só (pacotes somados)
+  const itensFechar = Array.from(
+    linhas
+      .filter((l) => l.pct > 0)
+      .reduce((m, l) => {
+        const it = m.get(l.embalagemId);
+        if (it) it.quantity += l.pct;
+        else m.set(l.embalagemId, { productId: l.e.product_id, quantity: l.pct, unitsPerPackage: l.e.und_por_pacote, packageLabel: l.e.tipo_pacote });
+        return m;
+      }, new Map<string, { productId: string; quantity: number; unitsPerPackage: number; packageLabel: string }>())
+      .values(),
+  );
 
   // ---------- aba Medidas ----------
   const qm = buscaMed.trim().toUpperCase();
@@ -227,7 +241,7 @@ function ProgramacaoPage() {
             ) : (
               <div className="space-y-2">
                 {linhas.map((l) => (
-                  <Card key={l.embalagemId}>
+                  <Card key={l.uid}>
                     <CardContent className="grid grid-cols-12 items-center gap-2 p-3">
                       <div className="col-span-12 sm:col-span-6">
                         <p className="text-sm"><b className="font-mono">{l.e.product.code}</b> · <span className="font-medium">{l.e.tipo_pacote}</span></p>
@@ -245,7 +259,7 @@ function ProgramacaoPage() {
                           inputMode="numeric"
                           value={l.pacotes}
                           placeholder="0"
-                          onChange={(ev) => setLinhas((ls) => ls.map((x) => (x.embalagemId === l.embalagemId ? { ...x, pacotes: ev.target.value.replace(/\D/g, "") } : x)))}
+                          onChange={(ev) => setLinhas((ls) => ls.map((x) => (x.uid === l.uid ? { ...x, pacotes: ev.target.value.replace(/\D/g, "") } : x)))}
                         />
                       </div>
                       <div className="col-span-3 sm:col-span-1 text-right">
@@ -257,7 +271,7 @@ function ProgramacaoPage() {
                         <p className="text-sm font-semibold">{fmtNum(l.m3)}</p>
                       </div>
                       <div className="col-span-2 sm:col-span-1 flex justify-end">
-                        <Button variant="ghost" size="icon" title="Tirar da simulação" onClick={() => setLinhas((ls) => ls.filter((x) => x.embalagemId !== l.embalagemId))}>
+                        <Button variant="ghost" size="icon" title="Tirar da simulação" onClick={() => setLinhas((ls) => ls.filter((x) => x.uid !== l.uid))}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
@@ -388,7 +402,7 @@ function ProgramacaoPage() {
         codigoSugerido={dlgEmb.codigo}
         onSaved={(id) => {
           if (dlgEmb.daSimulacao) {
-            setLinhas((ls) => (ls.some((l) => l.embalagemId === id) ? ls : [...ls, { embalagemId: id, pacotes: "" }]));
+            setLinhas((ls) => [...ls, novaLinha(id)]);
             setBusca("");
           }
           load();
