@@ -29,7 +29,8 @@ export const Route = createFileRoute("/programacao")({
 });
 
 // uid: o mesmo produto pode entrar mais de uma vez na simulação
-interface Linha { uid: string; embalagemId: string; pacotes: string; }
+// und: unidades digitadas à mão (pacote incompleto); vazio = pacotes × und/pct do cadastro
+interface Linha { uid: string; embalagemId: string; pacotes: string; und?: string; }
 const novaLinha = (embalagemId: string): Linha => ({ uid: crypto.randomUUID(), embalagemId, pacotes: "" });
 interface Rascunho { caminhaoId: string; linhas: Linha[]; }
 
@@ -95,7 +96,10 @@ function ProgramacaoPage() {
     .map((l) => {
       const e = porId.get(l.embalagemId);
       const pct = parseInt(l.pacotes, 10) || 0;
-      return e ? { ...l, e, pct, und: pct * e.und_por_pacote, m3: pct * m3Pacote(e) } : null;
+      if (!e) return null;
+      const undPadrao = pct * e.und_por_pacote;
+      const undManual = l.und !== undefined && l.und !== "" ? parseInt(l.und, 10) : null;
+      return { ...l, e, pct, undPadrao, undManual, und: undManual ?? undPadrao, m3: pct * m3Pacote(e), und_txt: l.und ?? String(undPadrao) };
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
   const totalM3 = linhas.reduce((s, l) => s + l.m3, 0);
@@ -122,14 +126,30 @@ function ProgramacaoPage() {
   );
 
   const resumo = `${fmtNum(totalM3)} m³${capacidade > 0 ? ` de ${fmtNum(capacidade, 1)} m³ (${fmtNum(ocup, 0)}%)` : ""}`;
-  // Ao fechar, linhas repetidas do mesmo produto viram um item só (pacotes somados)
+  // Ao fechar, linhas do mesmo produto com o mesmo und/pct viram um item só (pacotes somados).
+  // Unidades digitadas à mão: os pacotes se dividem em até 2 grupos com und/pct inteiro
+  // (ex.: 16 pct e 31 und = 15 pct de 2 und + 1 pct de 1 und).
   const itensFechar = Array.from(
     linhas
       .filter((l) => l.pct > 0)
-      .reduce((m, l) => {
-        const it = m.get(l.embalagemId);
-        if (it) it.quantity += l.pct;
-        else m.set(l.embalagemId, { productId: l.e.product_id, quantity: l.pct, unitsPerPackage: l.e.und_por_pacote, packageLabel: l.e.tipo_pacote });
+      .flatMap((l) => {
+        if (l.undManual === null) return [{ l, pct: l.pct, upp: l.e.und_por_pacote }];
+        const base = Math.floor(l.und / l.pct);
+        const resto = l.und - base * l.pct;
+        return [
+          { l, pct: l.pct - resto, upp: base },
+          { l, pct: resto, upp: base + 1 },
+        ].filter((g) => g.pct > 0);
+      })
+      .reduce((m, { l, pct, upp }) => {
+        const chave = `${l.embalagemId}|${upp}`;
+        const it = m.get(chave);
+        if (it) it.quantity += pct;
+        else {
+          // rótulo diferente quando foge do padrão, para a bipagem saber qual pacote é qual
+          const label = upp === l.e.und_por_pacote ? l.e.tipo_pacote : `${l.e.tipo_pacote} (${upp} und)`;
+          m.set(chave, { productId: l.e.product_id, quantity: pct, unitsPerPackage: upp, packageLabel: label });
+        }
         return m;
       }, new Map<string, { productId: string; quantity: number; unitsPerPackage: number; packageLabel: string }>())
       .values(),
@@ -259,12 +279,26 @@ function ProgramacaoPage() {
                           inputMode="numeric"
                           value={l.pacotes}
                           placeholder="0"
-                          onChange={(ev) => setLinhas((ls) => ls.map((x) => (x.uid === l.uid ? { ...x, pacotes: ev.target.value.replace(/\D/g, "") } : x)))}
+                          onChange={(ev) => setLinhas((ls) => ls.map((x) => (x.uid === l.uid ? { ...x, pacotes: ev.target.value.replace(/\D/g, ""), und: undefined } : x)))}
                         />
                       </div>
-                      <div className="col-span-3 sm:col-span-1 text-right">
-                        <p className="text-[11px] text-muted-foreground">Und</p>
-                        <p className="text-sm font-medium">{l.und}</p>
+                      <div className="col-span-3 sm:col-span-1">
+                        <Label className="text-[11px] text-muted-foreground">Und</Label>
+                        <Input
+                          inputMode="numeric"
+                          className={l.undManual !== null ? "border-amber-500" : ""}
+                          value={l.und_txt}
+                          placeholder={String(l.undPadrao)}
+                          title={`Padrão: ${l.undPadrao} und. Mude se algum pacote estiver incompleto.`}
+                          onChange={(ev) => setLinhas((ls) => ls.map((x) => (x.uid === l.uid ? { ...x, und: ev.target.value.replace(/\D/g, "") } : x)))}
+                        />
+                        {l.undManual !== null && l.undManual !== l.undPadrao && (
+                          <button
+                            type="button"
+                            className="text-[11px] text-muted-foreground underline"
+                            onClick={() => setLinhas((ls) => ls.map((x) => (x.uid === l.uid ? { ...x, und: undefined } : x)))}
+                          >padrão {l.undPadrao}</button>
+                        )}
                       </div>
                       <div className="col-span-3 sm:col-span-2 text-right">
                         <p className="text-[11px] text-muted-foreground">m³</p>
